@@ -661,6 +661,15 @@ input[type="date"]::-webkit-date-and-time-value {
           <input type="text" id="accountPassword" required class="w-full h-[52px] rounded-2xl border-petal bg-white px-5 text-espresso focus:bg-white border-2 focus:border-petal-deep focus:ring-0 transition-colors" placeholder="รหัสผ่าน">
         </div>
         <div>
+          <label class="block text-sm font-bold text-espresso mb-1.5">หมวดหมู่ย่อย (แบ่งหาร)</label>
+          <div class="grid grid-cols-4 gap-2"><label class="cursor-pointer"><input type="radio" name="accountSplit" value="2" class="sr-only peer" checked><span class="block text-center py-2.5 rounded-2xl border-2 border-petal bg-white text-xs sm:text-sm font-bold text-espresso/70 transition-colors peer-checked:bg-petal peer-checked:border-petal-deep peer-checked:text-espresso">หาร 2</span></label><label class="cursor-pointer"><input type="radio" name="accountSplit" value="3" class="sr-only peer"><span class="block text-center py-2.5 rounded-2xl border-2 border-petal bg-white text-xs sm:text-sm font-bold text-espresso/70 transition-colors peer-checked:bg-petal peer-checked:border-petal-deep peer-checked:text-espresso">หาร 3</span></label><label class="cursor-pointer"><input type="radio" name="accountSplit" value="4" class="sr-only peer"><span class="block text-center py-2.5 rounded-2xl border-2 border-petal bg-white text-xs sm:text-sm font-bold text-espresso/70 transition-colors peer-checked:bg-petal peer-checked:border-petal-deep peer-checked:text-espresso">หาร 4</span></label><label class="cursor-pointer"><input type="radio" name="accountSplit" value="p" class="sr-only peer"><span class="block text-center py-2.5 rounded-2xl border-2 border-petal bg-white text-xs sm:text-sm font-bold text-espresso/70 transition-colors peer-checked:bg-petal peer-checked:border-petal-deep peer-checked:text-espresso">ส่วนตัว</span></label></div>
+        </div>
+        <div>
+          <label class="block text-sm font-bold text-espresso mb-1.5">จำนวนวัน</label>
+          <input type="number" min="1" step="1" id="accountDays" value="30" class="w-full h-[52px] rounded-2xl border-petal bg-white px-5 text-espresso focus:bg-white border-2 focus:border-petal-deep focus:ring-0 transition-colors" placeholder="เช่น 30">
+          <p class="text-[11px] text-green-700 font-medium mt-1.5 bg-green-50 p-2 rounded-xl border border-green-100">*ใช้จัดกลุ่มสต๊อก เช่น 30/2 = 30 วัน หาร 2</p>
+        </div>
+        <div>
           <label class="block text-sm font-bold text-espresso mb-1.5">วันหมดอายุของบัญชีหลัก</label>
           <input type="date" id="accountExpireDate" class="w-full h-[52px] rounded-2xl border-petal bg-white px-5 text-espresso focus:bg-white border-2 focus:border-petal-deep focus:ring-0 transition-colors">
           <p class="text-[11px] text-purple-600 font-medium mt-1.5 bg-purple-50 p-2 rounded-xl border border-purple-100">*ระบบจะแจ้งเตือนเมื่อถึงกำหนดวันตัดบัญชีนี้</p>
@@ -710,6 +719,15 @@ input[type="date"]::-webkit-date-and-time-value {
         <div>
           <label class="block text-sm font-bold text-espresso mb-1.5">รหัสผ่าน (Password)</label>
           <input type="text" id="editAccPassword" required class="w-full h-[52px] rounded-2xl border-petal bg-white px-5 text-espresso focus:bg-white border-2 focus:border-petal-deep focus:ring-0 transition-colors">
+        </div>
+        <div>
+          <label class="block text-sm font-bold text-espresso mb-1.5">หมวดหมู่ย่อย (แบ่งหาร)</label>
+          <div class="grid grid-cols-4 gap-2"><label class="cursor-pointer"><input type="radio" name="editAccSplit" value="2" class="sr-only peer" checked><span class="block text-center py-2.5 rounded-2xl border-2 border-petal bg-white text-xs sm:text-sm font-bold text-espresso/70 transition-colors peer-checked:bg-petal peer-checked:border-petal-deep peer-checked:text-espresso">หาร 2</span></label><label class="cursor-pointer"><input type="radio" name="editAccSplit" value="3" class="sr-only peer"><span class="block text-center py-2.5 rounded-2xl border-2 border-petal bg-white text-xs sm:text-sm font-bold text-espresso/70 transition-colors peer-checked:bg-petal peer-checked:border-petal-deep peer-checked:text-espresso">หาร 3</span></label><label class="cursor-pointer"><input type="radio" name="editAccSplit" value="4" class="sr-only peer"><span class="block text-center py-2.5 rounded-2xl border-2 border-petal bg-white text-xs sm:text-sm font-bold text-espresso/70 transition-colors peer-checked:bg-petal peer-checked:border-petal-deep peer-checked:text-espresso">หาร 4</span></label><label class="cursor-pointer"><input type="radio" name="editAccSplit" value="p" class="sr-only peer"><span class="block text-center py-2.5 rounded-2xl border-2 border-petal bg-white text-xs sm:text-sm font-bold text-espresso/70 transition-colors peer-checked:bg-petal peer-checked:border-petal-deep peer-checked:text-espresso">ส่วนตัว</span></label></div>
+        </div>
+        <div>
+          <label class="block text-sm font-bold text-espresso mb-1.5">จำนวนวัน</label>
+          <input type="number" min="1" step="1" id="editAccDays" value="30" class="w-full h-[52px] rounded-2xl border-petal bg-white px-5 text-espresso focus:bg-white border-2 focus:border-petal-deep focus:ring-0 transition-colors" placeholder="เช่น 30">
+          <p class="text-[11px] text-green-700 font-medium mt-1.5 bg-green-50 p-2 rounded-xl border border-green-100">*ใช้จัดกลุ่มสต๊อก เช่น 30/2 = 30 วัน หาร 2</p>
         </div>
         <div>
           <label class="block text-sm font-bold text-espresso mb-1.5">วันหมดอายุบัญชีหลัก</label>
@@ -1009,12 +1027,6 @@ input[type="date"]::-webkit-date-and-time-value {
             <input type="checkbox" id="stockNotifySoldout" class="w-4 h-4 mt-0.5 rounded text-red-500 focus:ring-red-500 border-red-300">
             <span class="text-[11px] sm:text-xs font-bold text-espresso leading-snug">แจ้งทันทีเมื่อกลุ่มไหนสต๊อกหมด <span class="font-medium block text-espresso/60">เช่น Ch3+ 30/2 สินค้าหมดแล้ว (เซิร์ฟเวอร์ตรวจทุกนาที)</span></span>
           </label>
-          <div class="flex items-center gap-2 mt-3 px-1">
-            <span class="text-[11px] sm:text-xs font-bold text-espresso">ไม่แจ้งกลุ่มที่หมดนานเกิน</span>
-            <input type="number" id="stockHideDays" min="0" max="365" class="w-20 rounded-xl border-2 border-petal bg-white px-3 py-1.5 text-sm text-espresso text-center">
-            <span class="text-[11px] sm:text-xs font-bold text-espresso">วัน</span>
-          </div>
-          <p class="text-[11px] text-espresso/60 font-medium px-1 mt-1">0 = แสดงทุกกลุ่มที่หมด · กลุ่มที่หมดอยู่ก่อนเปิดระบบนี้ ถือว่าหมดนานแล้ว จะไม่แจ้ง</p>
           <button type="button" onclick="previewStockReport()" class="w-full mt-3 py-2.5 rounded-2xl text-[11px] sm:text-xs font-bold text-espresso bg-petal-light/60 hover:bg-petal-light border-2 border-petal transition-colors"><i class="fa-regular fa-eye mr-1"></i> ดูตัวอย่างข้อความสต๊อก</button>
           <pre id="stockPreview" class="hidden mt-2 text-xs bg-white border-2 border-petal rounded-2xl p-3 whitespace-pre-wrap text-espresso font-medium"></pre>
         </div>
@@ -2192,7 +2204,7 @@ let telegramSettings = { token: '', chatId: '' };
 let discordSettings = { webhookUrl: '' };
 let webhookSettings = { url: '' };
 let serverDailyEnabled = false;
-let stockNotify = { enabled: false, to: '', times: [], soldout: true, hideDays: 7 };
+let stockNotify = { enabled: false, to: '', times: [], soldout: true };
 let expandedAccounts = new Set();
 let accountIdToDelete = null;
 let screenToDelete = { id: null, accountId: null, screenIndex: null };
@@ -2419,8 +2431,7 @@ async function loadData() {
       enabled: stMap['stock_notify_enabled'] === true,
       to: stMap['stock_notify_line_to'] || '',
       times: Array.isArray(stMap['stock_notify_times']) ? stMap['stock_notify_times'] : [],
-      soldout: stMap['stock_notify_soldout'] !== false,
-      hideDays: typeof stMap['stock_notify_hide_days'] === 'number' ? stMap['stock_notify_hide_days'] : 7
+      soldout: stMap['stock_notify_soldout'] !== false
     };
 
     if (stMap['logo_base64']) {
@@ -3077,6 +3088,8 @@ function renderDashboard() {
         dateColorClass = 'text-red-600 font-bold bg-red-50 px-2 py-0.5 rounded-lg border border-red-100';
       }
       const financeHtml = buildFinanceBadge(account);
+      const stockTag = getAccountStockTag(account);
+      const stockTagHtml = stockTag ? `<span class="text-[10px] font-bold px-2 py-1 rounded-lg border bg-green-50 text-green-700 border-green-200 shrink-0" title="จำนวนวัน/แบ่งหาร">${escapeHTML(stockTag)}</span>` : '';
       const accExpireHtml = account.accountExpireDate ? `<span class="text-espresso/30 hidden sm:inline shrink-0">|</span> <span class="flex items-center gap-1.5 ${dateColorClass} truncate max-w-[120px] sm:max-w-full" title="วันหมดอายุบัญชีหลัก"> <i class="fa-regular fa-calendar shrink-0"></i> <span class="truncate">ตัดแอค: ${formatDate(account.accountExpireDate)}</span> </span>` : '';
       const contactIcon = getContactIcon(account.email);
       htmlParts.push(`
@@ -3089,6 +3102,7 @@ ${bgOverlay}
 <i class="${appConf.icon}"></i> ${escapeHTML(appName)}
 </span>
 <h3 class="text-base sm:text-lg font-bold text-espresso truncate flex items-center">${escapeHTML(account.name)} ${badgeHtml}</h3>
+${stockTagHtml}
 </div>
 <div class="flex flex-wrap items-center gap-y-2 gap-x-3 mt-2 text-xs sm:text-sm text-espresso">
 <span class="flex items-center gap-1.5 cursor-pointer hover:text-petal-deep font-bold transition-colors truncate max-w-[140px] sm:max-w-full bg-petal-light/50 px-2 py-1 rounded-lg border border-petal" onclick="copyText('${escapeJS(account.email)}')">
@@ -3646,6 +3660,20 @@ function openAddAccountModal(presetAppName = '') {
 }
 function closeAddAccountModal() { animateModalClose('addAccountModal'); }
 
+// ---------- หมวดหมู่ย่อย: แบ่งหาร ----------
+const SPLIT_OPTIONS = { '2': 'หาร 2', '3': 'หาร 3', '4': 'หาร 4', 'p': 'ส่วนตัว' };
+const SPLIT_ORDER = ['2', '3', '4', 'p'];
+function splitScreenCount(split) { return split === 'p' ? 1 : (parseInt(split, 10) || 5); }
+function getAccountDays(acc) { const n = parseInt(acc && acc.days, 10); return n > 0 ? n : 0; }
+function getSplitLabelShort(split) { return split === 'p' ? 'ส่วนตัว' : String(split); }
+// ป้าย "30/2" ของบัญชี (ว่างถ้าเป็นบัญชีเก่าที่ยังไม่ได้ตั้ง)
+function getAccountStockTag(acc) {
+  if (!acc || !acc.split || !SPLIT_OPTIONS[acc.split]) return '';
+  const d = getAccountDays(acc);
+  return (d ? d : '?') + '/' + getSplitLabelShort(acc.split);
+}
+function getCheckedSplit(name) { const el = document.querySelector(`input[name="${name}"]:checked`); return el ? el.value : '2'; }
+
 async function handleAddAccount(e) {
   e.preventDefault();
   const btn = document.getElementById('btnSubmitAdd');
@@ -3661,8 +3689,10 @@ async function handleAddAccount(e) {
       password: document.getElementById('accountPassword').value.trim(),
       accountExpireDate: document.getElementById('accountExpireDate').value || null,
       cost: parseFloat(document.getElementById('accountCost').value) || 0,
+      split: getCheckedSplit('accountSplit'),
+      days: parseInt(document.getElementById('accountDays').value, 10) || 30,
       created_at: new Date().toISOString(),
-      screens: Array(5).fill().map((_, idx) => ({
+      screens: Array(splitScreenCount(getCheckedSplit('accountSplit'))).fill().map((_, idx) => ({
         id: generateId(),
         status: 'available',
         screenIndex: idx
@@ -3703,6 +3733,9 @@ function openEditAccountModal(accountId) {
   document.getElementById('editAccPassword').value = acc.password;
   document.getElementById('editAccExpireDate').value = acc.accountExpireDate || '';
   document.getElementById('editAccCost').value = acc.cost || '';
+  document.getElementById('editAccDays').value = getAccountDays(acc) || 30;
+  const splitRadio = document.querySelector(`input[name="editAccSplit"][value="${SPLIT_OPTIONS[acc.split] ? acc.split : '2'}"]`);
+  if (splitRadio) splitRadio.checked = true;
   renderPresetAppChips('editAppPresetChips', 'editAccApp', currentApp);
   animateModalOpen('editAccountModal');
 }
@@ -3724,6 +3757,8 @@ async function handleEditAccount(e) {
       netflixAccounts[accIndex].password = document.getElementById('editAccPassword').value.trim();
       netflixAccounts[accIndex].accountExpireDate = document.getElementById('editAccExpireDate').value || null;
       netflixAccounts[accIndex].cost = parseFloat(document.getElementById('editAccCost').value) || 0;
+      netflixAccounts[accIndex].split = getCheckedSplit('editAccSplit');
+      netflixAccounts[accIndex].days = parseInt(document.getElementById('editAccDays').value, 10) || 30;
       
       saveToLocal(STORAGE_KEY.ACCOUNTS, netflixAccounts);
     }
@@ -3922,7 +3957,6 @@ function openSettingsModal() {
   document.getElementById('stockNotifyEnabled').checked = !!stockNotify.enabled;
   document.getElementById('stockNotifyTo').value = stockNotify.to || '';
   document.getElementById('stockNotifySoldout').checked = stockNotify.soldout !== false;
-  document.getElementById('stockHideDays').value = stockNotify.hideDays;
   _stockTimesDraft = [...(stockNotify.times || [])];
   renderStockTimeChips();
   document.getElementById('stockPreview').classList.add('hidden');
@@ -3956,16 +3990,13 @@ async function saveNotificationSettings(e) {
     saveSettingsValue('stock_notify_line_to', stockTo);
     saveSettingsValue('stock_notify_times', [..._stockTimesDraft].sort());
     saveSettingsValue('stock_notify_soldout', document.getElementById('stockNotifySoldout').checked);
-    let hideDays = parseInt(document.getElementById('stockHideDays').value, 10);
-    if (isNaN(hideDays) || hideDays < 0) hideDays = 7;
-    saveSettingsValue('stock_notify_hide_days', Math.min(hideDays, 365));
     
     telegramSettings.token = token;
     telegramSettings.chatId = chatId;
     discordSettings.webhookUrl = discordUrl;
     webhookSettings.url = genericUrl;
     serverDailyEnabled = serverDaily;
-    stockNotify = { enabled: stockOn, to: stockTo, times: [..._stockTimesDraft].sort(), soldout: document.getElementById('stockNotifySoldout').checked, hideDays: Math.min(hideDays, 365) };
+    stockNotify = { enabled: stockOn, to: stockTo, times: [..._stockTimesDraft].sort(), soldout: document.getElementById('stockNotifySoldout').checked };
     
     closeSettingsModal();
     showToast('บันทึกการตั้งค่าการแจ้งเตือนแล้ว 🔔');
@@ -4285,6 +4316,8 @@ function addStockTime() {
 function removeStockTime(tm) { _stockTimesDraft = _stockTimesDraft.filter(x => x !== tm); renderStockTimeChips(); }
 
 // คืน [{ app, groups:[{key, label, count}] }] — ตรรกะเดียวกับ supabase/functions/stock-notify
+// จัดกลุ่มตาม แอป + จำนวนวัน/แบ่งหาร (เช่น 30/2, 30/3, 30/ส่วนตัว) นับจอที่ "ว่าง"
+// บัญชีเก่าที่ยังไม่ได้ตั้งหาร จะจัดกลุ่มตามวันตัดบัญชีเหมือนเดิม
 function computeStockGroups() {
   const today = new Date(); today.setHours(0, 0, 0, 0);
   const todayT = today.getTime();
@@ -4294,10 +4327,19 @@ function computeStockGroups() {
     const t = exp ? fastParseDateToTime(exp) : 0;
     if (t > 0 && t < todayT) return;                       // บัญชีหลักเลยวันตัดแล้ว ไม่นับเป็นสต๊อก
     const appName = getAccountApp(acc);
-    const label = exp ? formatShortDate(exp) : (acc.name || 'ไม่ระบุ');
-    const key = appName + '|' + (exp ? 'd' + exp : 'n' + label);
+    let key, label, sort;
+    if (acc.split && SPLIT_OPTIONS[acc.split]) {
+      const d = getAccountDays(acc);
+      label = (d || '?') + '/' + getSplitLabelShort(acc.split);
+      key = appName + '|s' + d + '/' + acc.split;
+      sort = '0|' + String(d).padStart(5, '0') + '|' + SPLIT_ORDER.indexOf(acc.split);
+    } else {
+      label = exp ? formatShortDate(exp) : (acc.name || 'ไม่ระบุ');
+      key = appName + '|' + (exp ? 'd' + exp : 'n' + label);
+      sort = '1|' + (exp || '9999-99-99');
+    }
     apps[appName] = apps[appName] || {};
-    const g = apps[appName][key] = apps[appName][key] || { key, label, sort: exp || '9999-99-99', count: 0 };
+    const g = apps[appName][key] = apps[appName][key] || { key, label, sort, count: 0 };
     (acc.screens || []).forEach(sc => { if (sc.status === 'available') g.count++; });
   });
   const order = Object.keys(apps).sort((a, b) => {
@@ -4306,37 +4348,19 @@ function computeStockGroups() {
   });
   return order.map(app => ({ app, groups: Object.values(apps[app]).sort((x, y) => x.sort.localeCompare(y.sort) || x.label.localeCompare(y.label)) }));
 }
-function stockDaysSince(zeroSince, todayKey) {
-  return Math.round((Date.parse(todayKey + 'T00:00:00Z') - Date.parse(zeroSince + 'T00:00:00Z')) / 864e5);
-}
-// state = แถวสถานะจากเซิร์ฟเวอร์ (ถ้ามี) ใช้ตัดสินว่ากลุ่มที่หมดอันไหนหมดมานานแล้ว (ไม่แสดง)
-function buildStockReportText(now = new Date(), state = null, hideDays = 7) {
+// รายงานตามเวลา: แสดงเฉพาะกลุ่มที่ยังมีของ (กลุ่มที่หมดแจ้งผ่านข้อความแจ้งทันทีแทน)
+function buildStockReportText(now = new Date()) {
   const d = now.getDate() + '/' + (now.getMonth() + 1) + '/' + String((now.getFullYear() + 543) % 100).padStart(2, '0');
   const tm = String(now.getHours()).padStart(2, '0') + ':' + String(now.getMinutes()).padStart(2, '0');
-  const todayKey = getLocalDateString(now);
-  const last = state && state.last ? state.last : null;
   const parts = computeStockGroups().map(a => {
-    const rows = a.groups.filter(g => {
-      if (g.count > 0 || !last || !hideDays) return true;
-      const z = last[g.key] && last[g.key].zeroSince;
-      return !!z && stockDaysSince(z, todayKey) <= hideDays;
-    });
-    return rows.length ? a.app + '\n' + rows.map(g => `${g.label} = ${g.count > 0 ? 'เหลือ ' + g.count : 'หมด'}`).join('\n') : null;
+    const rows = a.groups.filter(g => g.count > 0);
+    return rows.length ? a.app + '\n' + rows.map(g => `${g.label} = เหลือ ${g.count}`).join('\n') : null;
   }).filter(Boolean);
-  return `อัพเดตสต๊อก ${d}\nเวลา ${tm} น.\n` + (parts.length ? parts.join('\n\n') : 'ไม่มีรายการสต๊อกให้แสดง');
+  return `อัพเดตสต๊อก ${d}\nเวลา ${tm} น.\n` + (parts.length ? parts.join('\n\n') : 'ไม่มีสต๊อกเหลือ');
 }
-async function previewStockReport() {
+function previewStockReport() {
   const el = document.getElementById('stockPreview');
-  let state = null;
-  try {
-    if (sb) {
-      const { data, error } = await sb.from('app_data').select('value').eq('key', 'monali_stock_notify_state').maybeSingle();
-      if (!error && data) state = data.value;
-    }
-  } catch (e) {}
-  let hd = parseInt(document.getElementById('stockHideDays').value, 10);
-  if (isNaN(hd) || hd < 0) hd = 7;
-  el.textContent = buildStockReportText(new Date(), state, hd) + (state ? '' : '\n\n(ยังไม่มีสถานะจากเซิร์ฟเวอร์ จึงแสดงทุกกลุ่มที่หมด)');
+  el.textContent = buildStockReportText();
   el.classList.remove('hidden');
 }
 
