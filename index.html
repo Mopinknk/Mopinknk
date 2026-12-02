@@ -998,7 +998,32 @@ input[type="date"]::-webkit-date-and-time-value {
           <input type="checkbox" id="serverDailyCheckbox" class="w-4 h-4 mt-0.5 rounded text-purple-500 focus:ring-purple-500 border-purple-300">
           <span class="text-[11px] sm:text-xs font-bold text-purple-700 leading-snug">ให้เซิร์ฟเวอร์ (Supabase) ส่งสรุปรายวันอัตโนมัติทุกเช้า แม้ไม่ได้เปิดเว็บ <span class="font-medium block text-purple-600/80">ต้องตั้งค่า Edge Function ก่อน ถ้าเปิดข้อนี้ เว็บจะไม่ส่งสรุปรายวันซ้ำตอนเปิดหน้า</span></span>
         </label>
-        
+
+        <div class="pt-3 border-t border-petal">
+          <p class="text-sm font-bold text-espresso mb-2 flex items-center gap-1.5"><i class="fa-brands fa-line text-green-500"></i> แจ้งอัพเดตสต๊อกเข้า LINE</p>
+          <label class="flex items-start gap-2 cursor-pointer bg-green-50 px-3 py-3 rounded-2xl border-2 border-green-200 hover:bg-green-100 transition-colors shadow-sm">
+            <input type="checkbox" id="stockNotifyEnabled" class="w-4 h-4 mt-0.5 rounded text-green-500 focus:ring-green-500 border-green-300">
+            <span class="text-[11px] sm:text-xs font-bold text-green-700 leading-snug">เปิดแจ้งสต๊อกตามเวลาที่ตั้ง (เซิร์ฟเวอร์ส่งให้ แม้ไม่ได้เปิดเว็บ) <span class="font-medium block text-green-600/80">ต้องตั้ง Edge Function + cron-job.org ตามไฟล์ SETUP.md</span></span>
+          </label>
+          <label class="block text-xs font-bold text-espresso mb-1.5 mt-3">LINE userId ของคุณ (ขึ้นต้นด้วย U)</label>
+          <input type="text" id="stockNotifyTo" class="w-full rounded-2xl border-petal bg-white px-5 py-3 text-sm text-espresso border-2 focus:border-petal-deep focus:ring-0 transition-colors" placeholder="U1234abcd...">
+          <label class="block text-xs font-bold text-espresso mb-1.5 mt-3">เวลาที่จะแจ้ง (ทุกวัน เพิ่มได้หลายเวลา)</label>
+          <div id="stockTimeChips" class="flex flex-wrap gap-2 mb-2"></div>
+          <div class="flex gap-2">
+            <input type="time" id="stockTimeInput" class="flex-1 min-w-0 rounded-2xl border-2 border-petal bg-white px-4 py-2.5 text-sm text-espresso">
+            <button type="button" onclick="addStockTime()" class="shrink-0 px-4 py-2.5 rounded-2xl text-xs font-bold text-green-700 bg-green-50 hover:bg-green-100 border-2 border-green-200 transition-colors"><i class="fa-solid fa-plus"></i> เพิ่มเวลา</button>
+          </div>
+          <label class="flex items-start gap-2 cursor-pointer mt-3 px-1">
+            <input type="checkbox" id="stockNotifySoldout" class="w-4 h-4 mt-0.5 rounded text-red-500 focus:ring-red-500 border-red-300">
+            <span class="text-[11px] sm:text-xs font-bold text-espresso leading-snug">แจ้งทันทีเมื่อกลุ่มไหนสต๊อกหมด <span class="font-medium block text-espresso/60">เช่น 🚨 Wetv 30/2 หมดแล้ว (เซิร์ฟเวอร์ตรวจทุกนาที)</span></span>
+          </label>
+          <div class="grid grid-cols-2 gap-2 mt-3">
+            <button type="button" onclick="previewStockReport()" class="w-full py-2.5 rounded-2xl text-[11px] sm:text-xs font-bold text-espresso bg-petal-light/60 hover:bg-petal-light border-2 border-petal transition-colors"><i class="fa-regular fa-eye mr-1"></i> ดูตัวอย่างข้อความ</button>
+            <button type="button" onclick="sendStockReportNow(this)" class="w-full py-2.5 rounded-2xl text-[11px] sm:text-xs font-bold text-white bg-green-500 hover:bg-green-600 transition-colors"><i class="fa-solid fa-paper-plane mr-1"></i> ส่งเข้า LINE ตอนนี้</button>
+          </div>
+          <pre id="stockPreview" class="hidden mt-2 text-xs bg-white border-2 border-petal rounded-2xl p-3 whitespace-pre-wrap text-espresso font-medium"></pre>
+        </div>
+
         <div class="pt-3 border-t border-petal">
           <p class="text-sm font-bold text-espresso mb-2 flex items-center gap-1.5"><i class="fa-solid fa-shield-halved text-emerald-500"></i> สำรอง / กู้คืนข้อมูล</p>
           <div class="grid grid-cols-2 gap-2">
@@ -2172,6 +2197,7 @@ let telegramSettings = { token: '', chatId: '' };
 let discordSettings = { webhookUrl: '' };
 let webhookSettings = { url: '' };
 let serverDailyEnabled = false;
+let stockNotify = { enabled: false, to: '', times: [], soldout: true };
 let expandedAccounts = new Set();
 let accountIdToDelete = null;
 let screenToDelete = { id: null, accountId: null, screenIndex: null };
@@ -2394,6 +2420,12 @@ async function loadData() {
     discordSettings.webhookUrl = stMap['discord_webhook'] || '';
     webhookSettings.url = stMap['webhook_url'] || '';
     serverDailyEnabled = stMap['server_daily'] === true;
+    stockNotify = {
+      enabled: stMap['stock_notify_enabled'] === true,
+      to: stMap['stock_notify_line_to'] || '',
+      times: Array.isArray(stMap['stock_notify_times']) ? stMap['stock_notify_times'] : [],
+      soldout: stMap['stock_notify_soldout'] !== false
+    };
 
     if (stMap['logo_base64']) {
       const logoImg = document.getElementById('storeLogo');
@@ -3893,6 +3925,12 @@ function openSettingsModal() {
   document.getElementById('discordWebhook').value = discordSettings.webhookUrl || '';
   document.getElementById('genericWebhook').value = webhookSettings.url || '';
   document.getElementById('serverDailyCheckbox').checked = !!serverDailyEnabled;
+  document.getElementById('stockNotifyEnabled').checked = !!stockNotify.enabled;
+  document.getElementById('stockNotifyTo').value = stockNotify.to || '';
+  document.getElementById('stockNotifySoldout').checked = stockNotify.soldout !== false;
+  _stockTimesDraft = [...(stockNotify.times || [])];
+  renderStockTimeChips();
+  document.getElementById('stockPreview').classList.add('hidden');
   document.getElementById('testResult').className = 'hidden text-sm text-center py-2 px-3 rounded-xl mt-3';
   populateBackupSlots();
   animateModalOpen('settingsModal');
@@ -3915,12 +3953,21 @@ async function saveNotificationSettings(e) {
     saveSettingsValue('discord_webhook', discordUrl);
     saveSettingsValue('webhook_url', genericUrl);
     saveSettingsValue('server_daily', serverDaily);
+    const stockTo = document.getElementById('stockNotifyTo').value.trim();
+    const stockOn = document.getElementById('stockNotifyEnabled').checked;
+    if (stockOn && !/^U[0-9a-f]{32}$/i.test(stockTo)) { showToast('LINE userId ต้องขึ้นต้นด้วย U และยาว 33 ตัวอักษร ❌'); return; }
+    if (stockOn && !_stockTimesDraft.length) { showToast('ยังไม่ได้เพิ่มเวลาที่จะแจ้งสต๊อก ❌'); return; }
+    saveSettingsValue('stock_notify_enabled', stockOn);
+    saveSettingsValue('stock_notify_line_to', stockTo);
+    saveSettingsValue('stock_notify_times', [..._stockTimesDraft].sort());
+    saveSettingsValue('stock_notify_soldout', document.getElementById('stockNotifySoldout').checked);
     
     telegramSettings.token = token;
     telegramSettings.chatId = chatId;
     discordSettings.webhookUrl = discordUrl;
     webhookSettings.url = genericUrl;
     serverDailyEnabled = serverDaily;
+    stockNotify = { enabled: stockOn, to: stockTo, times: [..._stockTimesDraft].sort(), soldout: document.getElementById('stockNotifySoldout').checked };
     
     closeSettingsModal();
     showToast('บันทึกการตั้งค่าการแจ้งเตือนแล้ว 🔔');
@@ -4218,6 +4265,72 @@ async function manualSendDailySummary(btn) {
   }
   btn.innerHTML = originalText;
   btn.disabled = false;
+}
+
+// ---------- แจ้งอัพเดตสต๊อก (นับจอ "ว่าง" จัดกลุ่มตามแอป + วันตัดบัญชีหลัก) ----------
+let _stockTimesDraft = [];
+function renderStockTimeChips() {
+  const box = document.getElementById('stockTimeChips');
+  if (!box) return;
+  const list = [..._stockTimesDraft].sort();
+  box.innerHTML = list.length ? list.map(tm => `<span class="inline-flex items-center gap-1.5 bg-green-50 border-2 border-green-200 text-green-700 text-xs font-bold px-3 py-1.5 rounded-xl">${tm} น.<button type="button" onclick="removeStockTime('${tm}')" class="opacity-50 hover:opacity-100 hover:text-red-500"><i class="fa-solid fa-xmark"></i></button></span>`).join('')
+    : '<span class="text-[11px] text-espresso/50 font-medium">ยังไม่มีเวลา</span>';
+}
+function addStockTime() {
+  const inp = document.getElementById('stockTimeInput');
+  const v = (inp.value || '').trim();
+  if (!/^\d{2}:\d{2}$/.test(v)) { showToast('เลือกเวลาก่อนกดเพิ่มค่ะ'); return; }
+  if (!_stockTimesDraft.includes(v)) _stockTimesDraft.push(v);
+  inp.value = '';
+  renderStockTimeChips();
+}
+function removeStockTime(tm) { _stockTimesDraft = _stockTimesDraft.filter(x => x !== tm); renderStockTimeChips(); }
+
+// คืน [{ app, groups:[{label, count}] }] — ตรรกะเดียวกับ supabase/functions/stock-notify
+function computeStockGroups() {
+  const today = new Date(); today.setHours(0, 0, 0, 0);
+  const todayT = today.getTime();
+  const apps = {};
+  netflixAccounts.forEach(acc => {
+    const t = acc.accountExpireDate ? fastParseDateToTime(acc.accountExpireDate) : 0;
+    if (t > 0 && t < todayT) return;                       // บัญชีหลักเลยวันตัดแล้ว ไม่นับเป็นสต๊อก
+    const appName = getAccountApp(acc);
+    const label = t > 0 ? formatShortDate(acc.accountExpireDate) : (acc.name || 'ไม่ระบุ');
+    const key = t > 0 ? 'd' + t : 'n' + label;
+    apps[appName] = apps[appName] || {};
+    const g = apps[appName][key] = apps[appName][key] || { label, sort: t > 0 ? t : 9e15, count: 0 };
+    (acc.screens || []).forEach(sc => { if (sc.status === 'available') g.count++; });
+  });
+  const order = Object.keys(apps).sort((a, b) => {
+    const ia = customApps.findIndex(x => x.name === a), ib = customApps.findIndex(x => x.name === b);
+    return (ia < 0 ? 999 : ia) - (ib < 0 ? 999 : ib);
+  });
+  return order.map(app => ({ app, groups: Object.values(apps[app]).sort((x, y) => x.sort - y.sort || x.label.localeCompare(y.label)) }));
+}
+function buildStockReportText(now = new Date()) {
+  const d = now.getDate() + '/' + (now.getMonth() + 1) + '/' + String((now.getFullYear() + 543) % 100).padStart(2, '0');
+  const tm = String(now.getHours()).padStart(2, '0') + ':' + String(now.getMinutes()).padStart(2, '0');
+  const parts = computeStockGroups().map(a => a.app + '\n' + a.groups.map(g => `${g.label} = ${g.count > 0 ? 'เหลือ ' + g.count : 'หมด'}`).join('\n'));
+  return `อัพเดตสต๊อก ${d}\nเวลา ${tm} น.\n` + (parts.length ? parts.join('\n\n') : 'ยังไม่มีบัญชีในระบบ');
+}
+function previewStockReport() {
+  const el = document.getElementById('stockPreview');
+  el.textContent = buildStockReportText();
+  el.classList.remove('hidden');
+}
+async function sendStockReportNow(btn) {
+  const to = document.getElementById('stockNotifyTo').value.trim();
+  if (!/^U[0-9a-f]{32}$/i.test(to)) { showToast('ใส่ LINE userId ของคุณก่อน (ขึ้นต้นด้วย U) ❌'); return; }
+  if (!sb) { showToast('ยังไม่ได้เชื่อม Supabase ❌'); return; }
+  const old = btn.innerHTML; btn.disabled = true; btn.innerHTML = '<i class="fa-solid fa-spinner fa-spin mr-1"></i> กำลังส่ง...';
+  try {
+    const { data, error } = await sb.functions.invoke('line-push', { body: { messages: [{ to, text: buildStockReportText() }] } });
+    if (error) throw error;
+    showToast('ส่งสต๊อกเข้า LINE แล้ว ✅');
+  } catch (e) {
+    showToast('ส่งไม่สำเร็จ ❌ ' + (e && e.message ? e.message : e));
+  }
+  btn.disabled = false; btn.innerHTML = old;
 }
 
 async function sendDailySummary() {
