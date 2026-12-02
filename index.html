@@ -1007,8 +1007,14 @@ input[type="date"]::-webkit-date-and-time-value {
           </div>
           <label class="flex items-start gap-2 cursor-pointer mt-3 px-1">
             <input type="checkbox" id="stockNotifySoldout" class="w-4 h-4 mt-0.5 rounded text-red-500 focus:ring-red-500 border-red-300">
-            <span class="text-[11px] sm:text-xs font-bold text-espresso leading-snug">แจ้งทันทีเมื่อกลุ่มไหนสต๊อกหมด <span class="font-medium block text-espresso/60">เช่น 🚨 Wetv 30/2 หมดแล้ว (เซิร์ฟเวอร์ตรวจทุกนาที)</span></span>
+            <span class="text-[11px] sm:text-xs font-bold text-espresso leading-snug">แจ้งทันทีเมื่อกลุ่มไหนสต๊อกหมด <span class="font-medium block text-espresso/60">เช่น Ch3+ 30/2 สินค้าหมดแล้ว (เซิร์ฟเวอร์ตรวจทุกนาที)</span></span>
           </label>
+          <div class="flex items-center gap-2 mt-3 px-1">
+            <span class="text-[11px] sm:text-xs font-bold text-espresso">ไม่แจ้งกลุ่มที่หมดนานเกิน</span>
+            <input type="number" id="stockHideDays" min="0" max="365" class="w-20 rounded-xl border-2 border-petal bg-white px-3 py-1.5 text-sm text-espresso text-center">
+            <span class="text-[11px] sm:text-xs font-bold text-espresso">วัน</span>
+          </div>
+          <p class="text-[11px] text-espresso/60 font-medium px-1 mt-1">0 = แสดงทุกกลุ่มที่หมด · กลุ่มที่หมดอยู่ก่อนเปิดระบบนี้ ถือว่าหมดนานแล้ว จะไม่แจ้ง</p>
           <button type="button" onclick="previewStockReport()" class="w-full mt-3 py-2.5 rounded-2xl text-[11px] sm:text-xs font-bold text-espresso bg-petal-light/60 hover:bg-petal-light border-2 border-petal transition-colors"><i class="fa-regular fa-eye mr-1"></i> ดูตัวอย่างข้อความสต๊อก</button>
           <pre id="stockPreview" class="hidden mt-2 text-xs bg-white border-2 border-petal rounded-2xl p-3 whitespace-pre-wrap text-espresso font-medium"></pre>
         </div>
@@ -2186,7 +2192,7 @@ let telegramSettings = { token: '', chatId: '' };
 let discordSettings = { webhookUrl: '' };
 let webhookSettings = { url: '' };
 let serverDailyEnabled = false;
-let stockNotify = { enabled: false, to: '', times: [], soldout: true };
+let stockNotify = { enabled: false, to: '', times: [], soldout: true, hideDays: 7 };
 let expandedAccounts = new Set();
 let accountIdToDelete = null;
 let screenToDelete = { id: null, accountId: null, screenIndex: null };
@@ -2413,7 +2419,8 @@ async function loadData() {
       enabled: stMap['stock_notify_enabled'] === true,
       to: stMap['stock_notify_line_to'] || '',
       times: Array.isArray(stMap['stock_notify_times']) ? stMap['stock_notify_times'] : [],
-      soldout: stMap['stock_notify_soldout'] !== false
+      soldout: stMap['stock_notify_soldout'] !== false,
+      hideDays: typeof stMap['stock_notify_hide_days'] === 'number' ? stMap['stock_notify_hide_days'] : 7
     };
 
     if (stMap['logo_base64']) {
@@ -3915,6 +3922,7 @@ function openSettingsModal() {
   document.getElementById('stockNotifyEnabled').checked = !!stockNotify.enabled;
   document.getElementById('stockNotifyTo').value = stockNotify.to || '';
   document.getElementById('stockNotifySoldout').checked = stockNotify.soldout !== false;
+  document.getElementById('stockHideDays').value = stockNotify.hideDays;
   _stockTimesDraft = [...(stockNotify.times || [])];
   renderStockTimeChips();
   document.getElementById('stockPreview').classList.add('hidden');
@@ -3948,13 +3956,16 @@ async function saveNotificationSettings(e) {
     saveSettingsValue('stock_notify_line_to', stockTo);
     saveSettingsValue('stock_notify_times', [..._stockTimesDraft].sort());
     saveSettingsValue('stock_notify_soldout', document.getElementById('stockNotifySoldout').checked);
+    let hideDays = parseInt(document.getElementById('stockHideDays').value, 10);
+    if (isNaN(hideDays) || hideDays < 0) hideDays = 7;
+    saveSettingsValue('stock_notify_hide_days', Math.min(hideDays, 365));
     
     telegramSettings.token = token;
     telegramSettings.chatId = chatId;
     discordSettings.webhookUrl = discordUrl;
     webhookSettings.url = genericUrl;
     serverDailyEnabled = serverDaily;
-    stockNotify = { enabled: stockOn, to: stockTo, times: [..._stockTimesDraft].sort(), soldout: document.getElementById('stockNotifySoldout').checked };
+    stockNotify = { enabled: stockOn, to: stockTo, times: [..._stockTimesDraft].sort(), soldout: document.getElementById('stockNotifySoldout').checked, hideDays: Math.min(hideDays, 365) };
     
     closeSettingsModal();
     showToast('บันทึกการตั้งค่าการแจ้งเตือนแล้ว 🔔');
@@ -4273,36 +4284,59 @@ function addStockTime() {
 }
 function removeStockTime(tm) { _stockTimesDraft = _stockTimesDraft.filter(x => x !== tm); renderStockTimeChips(); }
 
-// คืน [{ app, groups:[{label, count}] }] — ตรรกะเดียวกับ supabase/functions/stock-notify
+// คืน [{ app, groups:[{key, label, count}] }] — ตรรกะเดียวกับ supabase/functions/stock-notify
 function computeStockGroups() {
   const today = new Date(); today.setHours(0, 0, 0, 0);
   const todayT = today.getTime();
   const apps = {};
   netflixAccounts.forEach(acc => {
-    const t = acc.accountExpireDate ? fastParseDateToTime(acc.accountExpireDate) : 0;
+    const exp = acc.accountExpireDate || '';
+    const t = exp ? fastParseDateToTime(exp) : 0;
     if (t > 0 && t < todayT) return;                       // บัญชีหลักเลยวันตัดแล้ว ไม่นับเป็นสต๊อก
     const appName = getAccountApp(acc);
-    const label = t > 0 ? formatShortDate(acc.accountExpireDate) : (acc.name || 'ไม่ระบุ');
-    const key = t > 0 ? 'd' + t : 'n' + label;
+    const label = exp ? formatShortDate(exp) : (acc.name || 'ไม่ระบุ');
+    const key = appName + '|' + (exp ? 'd' + exp : 'n' + label);
     apps[appName] = apps[appName] || {};
-    const g = apps[appName][key] = apps[appName][key] || { label, sort: t > 0 ? t : 9e15, count: 0 };
+    const g = apps[appName][key] = apps[appName][key] || { key, label, sort: exp || '9999-99-99', count: 0 };
     (acc.screens || []).forEach(sc => { if (sc.status === 'available') g.count++; });
   });
   const order = Object.keys(apps).sort((a, b) => {
     const ia = customApps.findIndex(x => x.name === a), ib = customApps.findIndex(x => x.name === b);
     return (ia < 0 ? 999 : ia) - (ib < 0 ? 999 : ib);
   });
-  return order.map(app => ({ app, groups: Object.values(apps[app]).sort((x, y) => x.sort - y.sort || x.label.localeCompare(y.label)) }));
+  return order.map(app => ({ app, groups: Object.values(apps[app]).sort((x, y) => x.sort.localeCompare(y.sort) || x.label.localeCompare(y.label)) }));
 }
-function buildStockReportText(now = new Date()) {
+function stockDaysSince(zeroSince, todayKey) {
+  return Math.round((Date.parse(todayKey + 'T00:00:00Z') - Date.parse(zeroSince + 'T00:00:00Z')) / 864e5);
+}
+// state = แถวสถานะจากเซิร์ฟเวอร์ (ถ้ามี) ใช้ตัดสินว่ากลุ่มที่หมดอันไหนหมดมานานแล้ว (ไม่แสดง)
+function buildStockReportText(now = new Date(), state = null, hideDays = 7) {
   const d = now.getDate() + '/' + (now.getMonth() + 1) + '/' + String((now.getFullYear() + 543) % 100).padStart(2, '0');
   const tm = String(now.getHours()).padStart(2, '0') + ':' + String(now.getMinutes()).padStart(2, '0');
-  const parts = computeStockGroups().map(a => a.app + '\n' + a.groups.map(g => `${g.label} = ${g.count > 0 ? 'เหลือ ' + g.count : 'หมด'}`).join('\n'));
-  return `อัพเดตสต๊อก ${d}\nเวลา ${tm} น.\n` + (parts.length ? parts.join('\n\n') : 'ยังไม่มีบัญชีในระบบ');
+  const todayKey = getLocalDateString(now);
+  const last = state && state.last ? state.last : null;
+  const parts = computeStockGroups().map(a => {
+    const rows = a.groups.filter(g => {
+      if (g.count > 0 || !last || !hideDays) return true;
+      const z = last[g.key] && last[g.key].zeroSince;
+      return !!z && stockDaysSince(z, todayKey) <= hideDays;
+    });
+    return rows.length ? a.app + '\n' + rows.map(g => `${g.label} = ${g.count > 0 ? 'เหลือ ' + g.count : 'หมด'}`).join('\n') : null;
+  }).filter(Boolean);
+  return `อัพเดตสต๊อก ${d}\nเวลา ${tm} น.\n` + (parts.length ? parts.join('\n\n') : 'ไม่มีรายการสต๊อกให้แสดง');
 }
-function previewStockReport() {
+async function previewStockReport() {
   const el = document.getElementById('stockPreview');
-  el.textContent = buildStockReportText();
+  let state = null;
+  try {
+    if (sb) {
+      const { data, error } = await sb.from('app_data').select('value').eq('key', 'monali_stock_notify_state').maybeSingle();
+      if (!error && data) state = data.value;
+    }
+  } catch (e) {}
+  let hd = parseInt(document.getElementById('stockHideDays').value, 10);
+  if (isNaN(hd) || hd < 0) hd = 7;
+  el.textContent = buildStockReportText(new Date(), state, hd) + (state ? '' : '\n\n(ยังไม่มีสถานะจากเซิร์ฟเวอร์ จึงแสดงทุกกลุ่มที่หมด)');
   el.classList.remove('hidden');
 }
 
