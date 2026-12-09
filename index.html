@@ -3888,7 +3888,8 @@ function shopLinkPush(btn) {
     if (!text) { showToast('ข้อความที่ลูกค้าจะได้รับว่างอยู่ ❌'); return; }
     btn.disabled = true;
     try {
-      const out = await shopCall({ action: 'push', items: [{ extId: sc.id, productCode: code, text }] });
+      const listing = sc.id + '~' + Date.now().toString(36); // รหัสรอบขาย: จอเดิมส่งขายซ้ำได้หลายรอบ
+      const out = await shopCall({ action: 'push', items: [{ extId: listing, productCode: code, text }] });
       const r = (out.results || [])[0] || {};
       if (!r.ok) { showToast((r.msg || 'ส่งเข้าร้านไม่สำเร็จ') + ' ❌'); return; }
       sc.expireDate = expire || null;
@@ -3896,7 +3897,7 @@ function shopLinkPush(btn) {
       sc.notes = document.getElementById('screenNotes').value;
       const price = parseFloat(document.getElementById('screenPrice').value);
       if (price > 0) sc.price = price;
-      sc.status = 'in_shop'; sc.shopItem = sc.id; sc.shopAt = new Date().toISOString(); sc.shopCode = code;
+      sc.status = 'in_shop'; sc.shopItem = listing; sc.shopAt = new Date().toISOString(); sc.shopCode = code;
       delete sc.shopSold;
       shopCodesSet(acc, code);
       saveToLocal(STORAGE_KEY.ACCOUNTS, netflixAccounts);
@@ -3914,7 +3915,7 @@ function shopLinkPull(btn) {
     if (!acc || !sc || sc.status !== 'in_shop') return;
     btn.disabled = true;
     try {
-      const out = await shopCall({ action: 'pull_back', extIds: [sc.id] });
+      const out = await shopCall({ action: 'pull_back', extIds: [sc.shopItem || sc.id] });
       const r = (out.results || [])[0] || {};
       if (!r.ok) { showToast((r.status === 'sold' ? 'ชิ้นนี้ถูกซื้อไปแล้วที่เว็บ 1 ถอนไม่ได้ สถานะจะอัปเดตเป็น "ใช้งานอยู่" อัตโนมัติ' : (r.msg || 'ถอนไม่สำเร็จ')) + ' ❌'); return; }
       sc.status = 'available'; delete sc.shopItem; delete sc.shopAt; delete sc.shopCode;
