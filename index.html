@@ -776,6 +776,13 @@ input[type="date"]::-webkit-date-and-time-value {
                 <div class="text-[11px] sm:text-xs font-bold w-full leading-tight mt-1">ใช้งานอยู่</div>
               </div>
             </label>
+            <label class="cursor-pointer h-full hidden col-span-2" id="screenInShopOpt">
+              <input type="radio" name="screenStatus" value="in_shop" class="peer sr-only">
+              <div class="text-center p-2 py-3 rounded-2xl border-2 border-purple-200 bg-white text-espresso/60 peer-checked:border-espresso peer-checked:bg-purple-50 peer-checked:text-espresso transition-all flex flex-col items-center justify-center h-full">
+                <i class="fa-solid fa-store mb-1 text-base text-purple-500"></i>
+                <div class="text-[11px] sm:text-xs font-bold w-full leading-tight mt-1">อยู่ที่ร้าน (เว็บ 1)</div>
+              </div>
+            </label>
           </div>
         </div>
         <div class="space-y-4 sm:space-y-5 w-full">
@@ -803,6 +810,33 @@ input[type="date"]::-webkit-date-and-time-value {
             <label class="block text-sm font-bold text-espresso mb-1.5">หมายเหตุเพิ่มเติม</label>
             <textarea id="screenNotes" rows="2" class="box-border block w-full rounded-2xl border-petal bg-white px-4 py-3.5 text-espresso focus:bg-white border-2 focus:border-petal-deep focus:ring-0 transition-colors" placeholder="เช่น โอนกสิกร, ต่ออายุเดือนหน้า..."></textarea>
           </div>
+          <details id="shopLinkBox" class="w-full rounded-2xl border-2 border-purple-200 bg-purple-50/40 px-4 py-3">
+            <summary class="cursor-pointer text-sm font-bold text-purple-700 select-none"><i class="fa-solid fa-store mr-1.5"></i>ส่งเข้าร้าน (เว็บ 1)</summary>
+            <div class="mt-3 space-y-3">
+              <p id="shopLinkState" class="text-xs font-bold text-espresso/70 leading-relaxed"></p>
+              <div id="shopLinkPush" class="space-y-3">
+                <div>
+                  <label class="block text-xs font-bold text-espresso mb-1">รหัสสินค้า (ตรงกับรหัสในหน้าจัดการสินค้าของเว็บ 1)</label>
+                  <input type="text" id="shopCode" maxlength="40" class="box-border block w-full rounded-xl border-petal bg-white px-3 py-2.5 text-sm text-espresso border-2 focus:border-petal-deep focus:ring-0" placeholder="เช่น NFX-1M">
+                </div>
+                <div>
+                  <label class="block text-xs font-bold text-espresso mb-1">ข้อความที่ลูกค้าจะได้รับ (แก้ไขได้)</label>
+                  <select id="shopTpl" onchange="shopLinkBuildText()" class="box-border block w-full rounded-xl border-petal bg-white px-3 py-2 mb-2 text-sm text-espresso border-2 focus:border-petal-deep focus:ring-0"></select>
+                  <textarea id="shopText" rows="5" class="box-border block w-full rounded-xl border-petal bg-white px-3 py-2.5 text-sm text-espresso border-2 focus:border-petal-deep focus:ring-0"></textarea>
+                </div>
+                <button type="button" id="btnShopPush" onclick="shopLinkPush(this)" class="w-full rounded-2xl bg-purple-500 text-white px-4 py-3 text-sm font-bold shadow-cute hover:bg-purple-600 transition-colors">ส่งเข้าร้าน</button>
+              </div>
+              <button type="button" id="btnShopPull" onclick="shopLinkPull(this)" class="hidden w-full rounded-2xl bg-white border-2 border-purple-300 text-purple-700 px-4 py-3 text-sm font-bold hover:bg-purple-50 transition-colors">ถอนออกจากร้าน</button>
+              <details class="rounded-xl border border-purple-200 bg-white px-3 py-2">
+                <summary class="cursor-pointer text-xs font-bold text-espresso/60 select-none">ตั้งค่าการเชื่อมต่อ (ตั้งครั้งเดียวต่อเครื่อง)</summary>
+                <div class="mt-2 space-y-2">
+                  <input type="text" id="shopUrl" class="box-border block w-full rounded-xl border-petal bg-white px-3 py-2 text-xs text-espresso border-2" placeholder="ที่อยู่ฟังก์ชัน web2-stock ของเว็บ 1">
+                  <input type="password" id="shopSecret" autocomplete="off" class="box-border block w-full rounded-xl border-petal bg-white px-3 py-2 text-xs text-espresso border-2" placeholder="รหัสลับ (SYNC_SECRET)">
+                  <button type="button" onclick="shopLinkSaveCfg()" class="w-full rounded-xl bg-petal px-3 py-2 text-xs font-bold text-espresso">บันทึกการตั้งค่า (เก็บในเครื่องนี้เท่านั้น)</button>
+                </div>
+              </details>
+            </div>
+          </details>
         </div>
       </form>
     </div>
@@ -2676,6 +2710,7 @@ async function resolveAppId(appName) {
 
 function getEffectiveScreenStatus(screen) {
   if (screen.status === 'available') return 'available';
+  if (screen.status === 'in_shop') return 'in_shop';
   if (screen.status === 'wait_cut') return 'wait_cut';
   if (screen.expireDate) {
     const expTime = fastParseDateToTime(screen.expireDate);
@@ -3254,6 +3289,7 @@ function getStatusConfig(status) {
   switch(status) {
     case 'sold': return { label: 'ใช้งานอยู่', shortLabel: 'ใช้งาน', icon: 'fa-solid fa-heart', iconBg: 'bg-white', textClass: 'text-petal-deep', bgClass: 'bg-petal-light/40', borderClass: 'border-petal', badgeClass: 'bg-petal text-espresso border-transparent' };
     case 'kick': return { label: 'ครบกำหนดวันนี้', shortLabel: 'ครบวันนี้', icon: 'fa-solid fa-star', iconBg: 'bg-white', textClass: 'text-orange-500', bgClass: 'bg-orange-50/60', borderClass: 'border-orange-200', badgeClass: 'bg-orange-100 text-orange-700 border-orange-200' };
+    case 'in_shop': return { label: 'อยู่ที่ร้าน (เว็บ 1)', shortLabel: 'อยู่ที่ร้าน', icon: 'fa-solid fa-store', iconBg: 'bg-white', textClass: 'text-purple-600', bgClass: 'bg-purple-50/60', borderClass: 'border-purple-200', badgeClass: 'bg-purple-100 text-purple-700 border-purple-200' };
     case 'wait_cut': return { label: 'รอตัด', icon: 'fa-solid fa-scissors', iconBg: 'bg-white', textClass: 'text-red-500', bgClass: 'bg-red-50/60', borderClass: 'border-red-200', badgeClass: 'bg-red-100 text-red-700 border-red-200' };
     default: return { label: 'ว่าง', icon: 'fa-regular fa-circle', iconBg: 'bg-white', textClass: 'text-espresso/40', bgClass: 'bg-white', borderClass: 'border-ivory-border', badgeClass: 'bg-ivory text-espresso border-ivory-border' };
   }
@@ -3769,6 +3805,128 @@ async function handleEditAccount(e) {
   });
 }
 
+// ---------- เชื่อมกับเว็บ 1 (ร้านค้า): ส่งจอเข้าสต๊อกร้าน / ถอนออก ----------
+// รหัสลับและที่อยู่ฟังก์ชันเก็บเฉพาะในเครื่องนี้ (localStorage) ไม่ซิงก์ขึ้น Supabase
+const SHOP_LINK_KEY = 'monali_shop_link';
+const SHOP_CODES_KEY = 'monali_shop_codes';
+const SHOP_DEFAULT_URL = 'https://epowmjuksxlduzpvniyf.supabase.co/functions/v1/web2-stock';
+function shopLinkCfg() { const c = getJSON(SHOP_LINK_KEY, {}); return { url: (c.url || SHOP_DEFAULT_URL).trim(), secret: (c.secret || '').trim() }; }
+function shopLinkSaveCfg() {
+  const url = document.getElementById('shopUrl').value.trim() || SHOP_DEFAULT_URL;
+  const secret = document.getElementById('shopSecret').value.trim();
+  localStorage.setItem(SHOP_LINK_KEY, JSON.stringify({ url, secret }));
+  showToast('บันทึกการเชื่อมต่อแล้ว ✅');
+}
+function shopCurrentScreen() {
+  const accountId = document.getElementById('editAccountId').value;
+  const idx = parseInt(document.getElementById('editScreenIndex').value);
+  const acc = netflixAccounts.find(a => a.id === accountId);
+  return { acc, idx, sc: acc && acc.screens[idx] };
+}
+function shopLinkBuildText() {
+  const { acc, idx, sc } = shopCurrentScreen();
+  if (!acc || !sc) return;
+  const t = formTemplates.find(x => x.id === document.getElementById('shopTpl').value);
+  const expire = document.getElementById('expireDate').value;
+  const data = {
+    '{email}': acc.email || '', '{password}': acc.password || '', '{screen}': String(idx + 1),
+    '{pin}': document.getElementById('screenPin').value || '', '{expire}': expire ? formatShortDate(expire) : ''
+  };
+  let result = t ? t.content : '';
+  for (const [k, v] of Object.entries(data)) result = result.split(k).join(v);
+  document.getElementById('shopText').value = result;
+}
+function shopLinkInit(account, screen, screenIndex) {
+  const cfg = shopLinkCfg();
+  document.getElementById('shopUrl').value = cfg.url;
+  document.getElementById('shopSecret').value = cfg.secret;
+  document.getElementById('shopCode').value = shopCodesGet(account);
+  const sel = document.getElementById('shopTpl');
+  sel.innerHTML = formTemplates.map(t => `<option value="${escapeHTML(t.id)}">${escapeHTML(t.name)}</option>`).join('');
+  shopLinkBuildText();
+  const st = document.getElementById('shopLinkState'), push = document.getElementById('shopLinkPush'), pull = document.getElementById('btnShopPull');
+  const inShopOpt = document.getElementById('screenInShopOpt');
+  inShopOpt.classList.toggle('hidden', screen.status !== 'in_shop');
+  push.classList.add('hidden'); pull.classList.add('hidden');
+  if (screen.shopSold && screen.status === 'sold') {
+    st.textContent = `✅ ขายแล้วผ่านเว็บร้าน (เลขที่ ${screen.shopSold.order || '-'}) ระบบอัปเดตสถานะและบันทึกรายรับให้แล้ว`;
+  } else if (screen.status === 'in_shop') {
+    st.textContent = `🛍️ จอนี้อยู่ที่ร้านเว็บ 1 แล้ว (รหัสสินค้า ${screen.shopCode || '-'}) เมื่อมีลูกค้าซื้อ สถานะจะเปลี่ยนเป็น "ใช้งานอยู่" และลงรายรับให้อัตโนมัติ`;
+    pull.classList.remove('hidden');
+  } else if (screen.status === 'available') {
+    st.textContent = 'ตั้งวันหมดอายุให้เรียบร้อยก่อน แล้วกด "ส่งเข้าร้าน" จอจะกลายเป็นสต๊อกของเว็บ 1 และสถานะที่นี่จะเปลี่ยนเป็น "อยู่ที่ร้าน"';
+    push.classList.remove('hidden');
+  } else {
+    st.textContent = 'ส่งเข้าร้านได้เฉพาะจอที่สถานะ "ว่าง" เท่านั้น';
+  }
+}
+function shopCodesGet(account) { return (getJSON(SHOP_CODES_KEY, {}))[getAccountApp(account)] || ''; }
+function shopCodesSet(account, code) { const m = getJSON(SHOP_CODES_KEY, {}); m[getAccountApp(account)] = code; localStorage.setItem(SHOP_CODES_KEY, JSON.stringify(m)); }
+async function shopCall(payload) {
+  const cfg = shopLinkCfg();
+  if (!cfg.secret) throw new Error('ยังไม่ได้ตั้งรหัสลับ กรุณาเปิด "ตั้งค่าการเชื่อมต่อ" แล้วกรอกรหัสลับก่อน');
+  let res;
+  try {
+    res = await fetch(cfg.url, { method: 'POST', headers: { 'content-type': 'application/json', 'x-sync-secret': cfg.secret }, body: JSON.stringify(payload) });
+  } catch (e) { throw new Error('เชื่อมต่อเว็บ 1 ไม่ได้ (ตรวจที่อยู่ฟังก์ชัน และปิด Verify JWT ของฟังก์ชันแล้วหรือยัง)'); }
+  let out = null;
+  try { out = await res.json(); } catch (e) {}
+  if (!res.ok || !out || !out.ok) throw new Error((out && out.msg) || ('เว็บ 1 ตอบกลับผิดปกติ (' + res.status + ')'));
+  return out;
+}
+function shopLinkPush(btn) {
+  requireAdminAuthAction(btn, async () => {
+    const { acc, sc } = shopCurrentScreen();
+    if (!acc || !sc) return;
+    const checked = document.querySelector('input[name="screenStatus"]:checked');
+    if (sc.status !== 'available' || (checked && checked.value !== 'available')) { showToast('ส่งเข้าร้านได้เฉพาะจอที่สถานะ "ว่าง" (และยังไม่ได้เปลี่ยนสถานะที่หน้านี้) ❌'); return; }
+    const code = document.getElementById('shopCode').value.trim();
+    const text = document.getElementById('shopText').value.trim();
+    const expire = document.getElementById('expireDate').value;
+    if (!code) { showToast('กรุณาใส่รหัสสินค้าก่อน ❌'); return; }
+    if (!expire) { showToast('กรุณาตั้งวันหมดอายุของจอก่อนส่งเข้าร้าน ❌'); return; }
+    if (!text) { showToast('ข้อความที่ลูกค้าจะได้รับว่างอยู่ ❌'); return; }
+    btn.disabled = true;
+    try {
+      const out = await shopCall({ action: 'push', items: [{ extId: sc.id, productCode: code, text }] });
+      const r = (out.results || [])[0] || {};
+      if (!r.ok) { showToast((r.msg || 'ส่งเข้าร้านไม่สำเร็จ') + ' ❌'); return; }
+      sc.expireDate = expire || null;
+      sc.pin = document.getElementById('screenPin').value;
+      sc.notes = document.getElementById('screenNotes').value;
+      const price = parseFloat(document.getElementById('screenPrice').value);
+      if (price > 0) sc.price = price;
+      sc.status = 'in_shop'; sc.shopItem = sc.id; sc.shopAt = new Date().toISOString(); sc.shopCode = code;
+      delete sc.shopSold;
+      shopCodesSet(acc, code);
+      saveToLocal(STORAGE_KEY.ACCOUNTS, netflixAccounts);
+      expandedAccounts.add(acc.id);
+      await loadData();
+      closeEditScreenModal();
+      showToast((r.status === 'duplicate' ? 'จอนี้อยู่ในร้านแล้ว อัปเดตสถานะให้แล้ว' : 'ส่งเข้าร้านเรียบร้อย') + (r.product ? ' → ' + r.product : '') + ' 🛍️');
+    } catch (e) { showToast((e.message || e) + ' ❌'); }
+    finally { btn.disabled = false; }
+  });
+}
+function shopLinkPull(btn) {
+  requireAdminAuthAction(btn, async () => {
+    const { acc, sc } = shopCurrentScreen();
+    if (!acc || !sc || sc.status !== 'in_shop') return;
+    btn.disabled = true;
+    try {
+      const out = await shopCall({ action: 'pull_back', extIds: [sc.id] });
+      const r = (out.results || [])[0] || {};
+      if (!r.ok) { showToast((r.status === 'sold' ? 'ชิ้นนี้ถูกซื้อไปแล้วที่เว็บ 1 ถอนไม่ได้ สถานะจะอัปเดตเป็น "ใช้งานอยู่" อัตโนมัติ' : (r.msg || 'ถอนไม่สำเร็จ')) + ' ❌'); return; }
+      sc.status = 'available'; delete sc.shopItem; delete sc.shopAt; delete sc.shopCode;
+      saveToLocal(STORAGE_KEY.ACCOUNTS, netflixAccounts);
+      await loadData();
+      closeEditScreenModal();
+      showToast('ถอนออกจากร้านแล้ว จอกลับเป็นสถานะ "ว่าง" ✅');
+    } catch (e) { showToast((e.message || e) + ' ❌'); }
+    finally { btn.disabled = false; }
+  });
+}
+
 function openEditScreenModal(accountId, screenIndex) {
   if (!requireAdminAuth()) return;
   const account = netflixAccounts.find(a => a.id === accountId);
@@ -3792,6 +3950,7 @@ function openEditScreenModal(accountId, screenIndex) {
   document.getElementById('screenNotes').value = screen.notes || '';
   document.getElementById('screenPrice').value = screen.price || '';
   document.getElementById('autoRecordIncome').checked = (screen.status !== 'sold');
+  shopLinkInit(account, screen, screenIndex);
   animateModalOpen('editScreenModal');
 }
 function closeEditScreenModal() { animateModalClose('editScreenModal'); }
@@ -3815,6 +3974,7 @@ async function handleEditScreen(e) {
     const autoRecord = document.getElementById('autoRecordIncome').checked;
     const statusVal = selectedRadio.value;
 
+    if (account.screens[screenIndex].status === 'in_shop' && statusVal !== 'in_shop') { showToast('จอนี้อยู่ที่ร้านเว็บ 1 แล้ว กรุณากด "ถอนออกจากร้าน" ก่อนเปลี่ยนสถานะ ❌'); return; }
     account.screens[screenIndex].status = statusVal;
     account.screens[screenIndex].expireDate = document.getElementById('expireDate').value || null;
     account.screens[screenIndex].pin = document.getElementById('screenPin').value;
