@@ -3154,6 +3154,7 @@ ${accExpireHtml}
 <button onclick="toggleScreens('${account.id}')" class="text-espresso/60 hover:text-espresso hover:bg-petal-light w-8 h-8 sm:w-10 sm:h-10 rounded-full flex items-center justify-center transition-colors font-bold" title="ย่อ/ขยาย">
 <i id="icon-toggle-${account.id}" class="${iconClass} text-sm"></i>
 </button>
+${account.screens.some(s => s.status === 'available') ? `<button onclick="openBulkShopPush('${account.id}')" class="text-espresso/60 hover:text-purple-600 hover:bg-purple-50 w-8 h-8 sm:w-10 sm:h-10 rounded-full flex items-center justify-center transition-colors font-bold" title="ส่งเข้าร้าน (เว็บ 1) หลายจอพร้อมกัน"><i class="fa-solid fa-store text-sm"></i></button>` : ''}
 <button onclick="openEditAccountModal('${account.id}')" class="text-espresso/60 hover:text-blue-600 hover:bg-blue-50 w-8 h-8 sm:w-10 sm:h-10 rounded-full flex items-center justify-center transition-colors font-bold" title="แก้ไขบัญชี">
 <i class="fa-solid fa-pen text-sm"></i>
 </button>
@@ -3837,6 +3838,7 @@ function shopLinkBuildText() {
   document.getElementById('shopText').value = result;
 }
 function shopLinkInit(account, screen, screenIndex) {
+  shopWarm();
   const cfg = shopLinkCfg();
   document.getElementById('shopUrl').value = cfg.url;
   document.getElementById('shopSecret').value = cfg.secret;
@@ -3925,6 +3927,136 @@ function shopLinkPull(btn) {
       showToast('ถอนออกจากร้านแล้ว จอกลับเป็นสถานะ "ว่าง" ✅');
     } catch (e) { showToast((e.message || e) + ' ❌'); }
     finally { btn.disabled = false; }
+  });
+}
+
+
+// ---------- อุ่นเครื่องฟังก์ชันเว็บ 1 (ลดอาการค้างรอบแรกหลังไม่ได้ใช้นาน) ----------
+let shopWarmAt = 0;
+function shopWarm() {
+  const cfg = shopLinkCfg();
+  if (!cfg.secret || Date.now() - shopWarmAt < 90000) return;
+  shopWarmAt = Date.now();
+  try { fetch(cfg.url, { method: 'POST', headers: { 'content-type': 'application/json', 'x-sync-secret': cfg.secret }, body: JSON.stringify({ action: 'ping' }) }).catch(() => {}); } catch (e) {}
+}
+
+// ---------- ส่งเข้าร้าน (เว็บ 1) หลายจอในครั้งเดียว ----------
+function shopBuildTextFor(acc, idx, sc, expire, tplId) {
+  const t = formTemplates.find(x => x.id === tplId) || formTemplates[0];
+  const data = {
+    '{email}': acc.email || '', '{password}': acc.password || '', '{screen}': String(idx + 1),
+    '{pin}': sc.pin || '', '{expire}': expire ? formatShortDate(expire) : ''
+  };
+  let result = t ? t.content : '';
+  for (const [k, v] of Object.entries(data)) result = result.split(k).join(v);
+  return result;
+}
+function closeBulkShop() { const m = document.getElementById('bulkShopModal'); if (m) m.remove(); }
+function openBulkShopPush(accountId) {
+  if (!requireAdminAuth()) return;
+  const acc = netflixAccounts.find(a => a.id === accountId);
+  if (!acc) return;
+  const rows = acc.screens.map((sc, i) => ({ sc, i })).filter(x => x.sc.status === 'available');
+  if (!rows.length) { showToast('บัญชีนี้ไม่มีจอที่สถานะ "ว่าง" ให้ส่ง ❌'); return; }
+  shopWarm();
+  closeBulkShop();
+  const defExp = acc.accountExpireDate || '';
+  const inp = 'box-border block w-full rounded-xl border-petal bg-white px-3 py-2 text-sm text-espresso border-2 focus:border-petal-deep focus:ring-0';
+  const list = rows.map(({ sc, i }) => `
+    <label class="flex items-center gap-2 rounded-xl border-2 border-petal bg-white px-3 py-2">
+      <input type="checkbox" class="bulkChk shrink-0" data-i="${i}" checked>
+      <span class="text-sm font-bold text-espresso shrink-0">จอ ${i + 1}</span>
+      <input type="date" class="bulkExp ${inp} !py-1.5 min-w-0" data-i="${i}" value="${escapeHTML(sc.expireDate || defExp)}">
+    </label>`).join('');
+  const el = document.createElement('div');
+  el.id = 'bulkShopModal';
+  el.className = 'fixed inset-0 z-[9999] bg-black/40 flex items-end sm:items-center justify-center p-3';
+  el.innerHTML = `
+    <div class="bg-white rounded-[2rem] w-full max-w-md max-h-[90vh] flex flex-col shadow-soft border-2 border-petal">
+      <div class="px-5 pt-5 pb-3 flex items-start justify-between gap-3">
+        <div class="min-w-0">
+          <div class="text-base font-bold text-espresso"><i class="fa-solid fa-store text-purple-600 mr-1.5"></i>ส่งเข้าร้าน (เว็บ 1) หลายจอ</div>
+          <div class="text-xs text-espresso/60 mt-0.5 truncate">${escapeHTML(acc.name)} • ส่งครั้งเดียวทุกจอที่เลือก</div>
+        </div>
+        <button type="button" onclick="closeBulkShop()" class="w-8 h-8 rounded-full hover:bg-petal-light text-espresso/60 shrink-0" aria-label="ปิด"><i class="fa-solid fa-xmark"></i></button>
+      </div>
+      <div class="px-5 pb-3 overflow-y-auto space-y-3">
+        <div>
+          <label class="block text-xs font-bold text-espresso mb-1">รหัสสินค้า (ตรงกับเว็บ 1)</label>
+          <input type="text" id="bulkCode" maxlength="40" class="${inp}" placeholder="เช่น NFX-1M" value="${escapeHTML(shopCodesGet(acc))}">
+        </div>
+        <div>
+          <label class="block text-xs font-bold text-espresso mb-1">ข้อความที่ลูกค้าจะได้รับ</label>
+          <select id="bulkTpl" class="${inp}">${formTemplates.map(t => `<option value="${escapeHTML(t.id)}">${escapeHTML(t.name)}</option>`).join('')}</select>
+        </div>
+        <div>
+          <div class="flex items-center justify-between gap-2 mb-1">
+            <label class="text-xs font-bold text-espresso">จอที่จะส่ง (${rows.length}) และวันหมดอายุ</label>
+            <span class="flex items-center gap-1.5">
+              <input type="date" id="bulkAllExp" class="${inp} !w-auto !py-1 !text-xs" value="${escapeHTML(defExp)}" title="ตั้งวันหมดอายุเดียวกันทุกจอ">
+              <button type="button" onclick="document.querySelectorAll('.bulkExp').forEach(e=>e.value=document.getElementById('bulkAllExp').value)" class="text-xs font-bold rounded-lg bg-petal px-2 py-1.5 text-espresso shrink-0">ใช้ทุกจอ</button>
+            </span>
+          </div>
+          <div class="space-y-1.5">${list}</div>
+        </div>
+        <p id="bulkMsg" class="text-xs font-bold text-espresso/70"></p>
+      </div>
+      <div class="px-5 py-4 border-t border-petal">
+        <button type="button" id="bulkGo" onclick="bulkShopPush('${acc.id}', this)" class="w-full rounded-2xl bg-purple-500 text-white px-4 py-3 text-sm font-bold shadow-cute hover:bg-purple-600 transition-colors">ส่งเข้าร้านที่เลือก</button>
+      </div>
+    </div>`;
+  el.addEventListener('click', e => { if (e.target === el) closeBulkShop(); });
+  document.body.appendChild(el);
+}
+function bulkShopPush(accountId, btn) {
+  requireAdminAuthAction(btn, async () => {
+    const acc = netflixAccounts.find(a => a.id === accountId);
+    if (!acc) return;
+    const code = document.getElementById('bulkCode').value.trim();
+    const tplId = document.getElementById('bulkTpl').value;
+    if (!code) { showToast('กรุณาใส่รหัสสินค้าก่อน ❌'); return; }
+    const picked = [];
+    for (const c of document.querySelectorAll('.bulkChk')) {
+      if (!c.checked) continue;
+      const i = parseInt(c.dataset.i), sc = acc.screens[i];
+      const exp = (document.querySelector('.bulkExp[data-i="' + i + '"]') || {}).value || '';
+      if (!sc || sc.status !== 'available') continue;
+      if (!exp) { showToast('จอ ' + (i + 1) + ' ยังไม่ได้ตั้งวันหมดอายุ ❌'); return; }
+      const text = shopBuildTextFor(acc, i, sc, exp, tplId).trim();
+      if (!text) { showToast('ข้อความที่ลูกค้าจะได้รับว่างอยู่ (เลือกแม่แบบข้อความอื่น) ❌'); return; }
+      picked.push({ sc, exp, listing: sc.id + '~' + Date.now().toString(36) + i, text });
+    }
+    if (!picked.length) { showToast('ยังไม่ได้เลือกจอ ❌'); return; }
+    const msg = document.getElementById('bulkMsg');
+    const results = new Map();
+    const CHUNK = 30;
+    try {
+      for (let k = 0; k < picked.length; k += CHUNK) {
+        const part = picked.slice(k, k + CHUNK);
+        if (msg) msg.textContent = 'กำลังส่ง ' + Math.min(k + CHUNK, picked.length) + '/' + picked.length + ' จอ...';
+        const out = await shopCall({ action: 'push', items: part.map(p => ({ extId: p.listing, productCode: code, text: p.text })) });
+        const rs = out.results || [];
+        part.forEach((p, j) => { results.set(p.listing, rs.find(r => r && (r.extId === p.listing || r.ext_id === p.listing)) || rs[j] || {}); });
+      }
+    } catch (e) { showToast((e.message || e) + ' ❌'); }
+    let ok = 0, fail = 0, lastErr = '';
+    picked.forEach(p => {
+      const r = results.get(p.listing);
+      if (r && r.ok) {
+        ok++;
+        const sc = p.sc;
+        sc.expireDate = p.exp; sc.status = 'in_shop'; sc.shopItem = p.listing; sc.shopAt = new Date().toISOString(); sc.shopCode = code;
+        delete sc.shopSold;
+      } else { fail++; if (r && r.msg) lastErr = r.msg; }
+    });
+    if (ok) {
+      shopCodesSet(acc, code);
+      saveToLocal(STORAGE_KEY.ACCOUNTS, netflixAccounts);
+      expandedAccounts.add(acc.id);
+      await loadData();
+    }
+    closeBulkShop();
+    showToast('ส่งเข้าร้านสำเร็จ ' + ok + ' จอ' + (fail ? ' • ไม่สำเร็จ ' + fail + ' จอ' + (lastErr ? ' (' + lastErr + ')' : '') + ' ❌' : ' 🛍️'));
   });
 }
 
